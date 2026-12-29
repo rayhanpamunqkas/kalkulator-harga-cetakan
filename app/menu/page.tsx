@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { CustomMenu } from "@/lib/customMenu";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { useRequireAuth } from "@/lib/auth-context";
@@ -34,6 +35,15 @@ export default function MenuPage() {
   const { user, loading } = useRequireAuth();
   const [failed, setFailed] = useState<Record<string, boolean>>({});
 
+  const [custom, setCustom] = useState<CustomMenu[]>([]);
+
+  useEffect(() => {
+    fetch("/api/menus")
+      .then((r) => r.json())
+      .then((d) => setCustom(d.menus ?? []))
+      .catch(() => {});
+  }, []);
+  
   if (loading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f4f6fb]">
@@ -57,10 +67,15 @@ export default function MenuPage() {
           <p className="mt-3 max-w-xl text-sm text-navy/60">
             Pilih jenis produk di bawah untuk mulai menghitung estimasi harga set cetakan.
           </p>
+          {user.role === "admin" && (
+            <Link href="/admin/menu" className="btn-primary mt-4 inline-flex">
+              + Kelola menu cetakan
+            </Link>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-12">
-          {MENU_ITEMS.map((item, i) => {
+          {[...MENU_ITEMS, ...custom.map((m) => ({ type: m.id, label: m.label, image: m.image }))].map((item, i) => {
             const showImage = !!item.image && !failed[item.type];
             return (
               <Link
@@ -84,7 +99,7 @@ export default function MenuPage() {
                     <div className="relative flex h-full w-full items-center justify-center">
                       <WarningTriangle className="pointer-events-none absolute h-20 w-20 text-navy/10 transition-transform duration-500 ease-out group-hover:scale-125 sm:h-24 sm:w-24" />
                       <span className="relative text-xs font-bold text-navy/70 sm:text-sm">
-                        Under Develop
+                        {item.type.startsWith("c-") ? item.label : "Under Develop"}
                       </span>
                     </div>
                   )}

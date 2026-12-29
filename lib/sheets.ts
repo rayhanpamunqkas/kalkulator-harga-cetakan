@@ -1,4 +1,5 @@
 import { google } from "googleapis";
+import type { CustomMenu } from "./customMenu";
 import {
   LAINNYA_DEFAULTS,
   LAINNYA_DEFAULT_VALUES,
@@ -322,4 +323,51 @@ export async function upsertSettings(settings: CalcSettings) {
       requestBody: { values: [values] },
     });
   }
+}
+
+/* ------------------------- MENU CUSTOM ------------------------- */
+// Sheet "Menus" (dibuat otomatis): A=id | B=definisi menu (JSON)
+
+async function menuRows(): Promise<string[][]> {
+  const sheets = getSheetsClient();
+  const meta = await sheets.spreadsheets.get({ spreadsheetId: SHEET_ID(), fields: "sheets.properties.title" });
+  if (!meta.data.sheets?.some((s) => s.properties?.title === "Menus")) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId: SHEET_ID(),
+      requestBody: { requests: [{ addSheet: { properties: { title: "Menus" } } }] },
+    });
+    await writeMenuRow(1, ["id", "data"]);
+  }
+  const res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID(), range: "Menus!A2:B" });
+  return (res.data.values || []) as string[][];
+}
+
+async function writeMenuRow(row: number, values: string[]) {
+  await getSheetsClient().spreadsheets.values.update({
+    spreadsheetId: SHEET_ID(),
+    range: `Menus!A${row}:B${row}`,
+    valueInputOption: "RAW", // rumus disimpan sebagai teks apa adanya
+    requestBody: { values: [values] },
+  });
+}
+
+export async function getMenus(): Promise<CustomMenu[]> {
+  return (await menuRows()).flatMap((r) => {
+    try {
+      return r[0] ? [JSON.parse(r[1]) as CustomMenu] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+export async function saveMenu(menu: CustomMenu) {
+  const rows = await menuRows();
+  const idx = rows.findIndex((r) => r[0] === menu.id);
+  await writeMenuRow((idx === -1 ? rows.length : idx) + 2, [menu.id, JSON.stringify(menu)]);
+}
+
+export async function deleteMenu(id: string) {
+  const idx = (await menuRows()).findIndex((r) => r[0] === id);
+  if (idx !== -1) await writeMenuRow(idx + 2, ["", ""]);
 }

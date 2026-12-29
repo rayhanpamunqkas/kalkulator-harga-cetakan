@@ -1,5 +1,6 @@
 "use client";
 
+import { toConfig } from "@/lib/customMenu";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Loader2, Settings2, Save, Info, ChevronDown, Check } from "lucide-react";
@@ -401,7 +402,22 @@ export default function CalculatorPage() {
   const { user, loading } = useRequireAuth();
   const params = useParams();
   const type = params.type as CalcType;
-  const config = CALCULATORS[type];
+  const builtIn = CALCULATORS[type];
+  // undefined = sedang dimuat, null = tidak ditemukan
+  const [custom, setCustom] = useState<ReturnType<typeof toConfig> | null>();
+  const [calcError, setCalcError] = useState("");
+  const config = builtIn ?? custom;
+
+  useEffect(() => {
+    if (builtIn) return;
+    fetch("/api/menus")
+      .then((r) => r.json())
+      .then((d) => {
+        const found = d.menus?.find((m: { id: string }) => m.id === type);
+        setCustom(found ? toConfig(found) : null);
+      })
+      .catch(() => setCustom(null));
+  }, [type, builtIn]);
   const showDiagram = type === "u-ditch" || type === "box-culvert" || type === "square-piles";
 
   const [inputs, setInputs] = useState<Record<string, number>>({});
@@ -460,6 +476,13 @@ export default function CalculatorPage() {
   }, [inputs.lebar, inputs.panjangSpan, inputs.tebal, inputs.tinggiKakiBed, config]);
 
   if (!config) {
+    if (custom === undefined) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#f4f6fb]">
+          <Loader2 className="h-6 w-6 animate-spin text-navy" />
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f4f6fb] text-navy">
         Jenis kalkulator tidak ditemukan.
@@ -498,8 +521,13 @@ export default function CalculatorPage() {
   const showModelProduk = type === "lainnya" && (inputs.luasanBasah ?? 0) > 60;
 
   const handleGenerate = () => {
-    const res = config.compute(inputs, settings);
-    setResult(res);
+    try {
+      setResult(config.compute(inputs, settings));
+      setCalcError("");
+    } catch (e) {
+      setResult(null);
+      setCalcError((e as Error).message);
+    }
   };
 
   const handleSaveSettings = async () => {
@@ -669,6 +697,7 @@ export default function CalculatorPage() {
                 <button onClick={handleGenerate} className="btn-accent mt-4 w-full">
                   Generate Harga
                 </button>
+                {calcError && <p role="alert" className="mt-2 text-xs text-accent-yellow">{calcError}</p>}
               </div>
             </div>
           </div>

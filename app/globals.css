@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    system-ui, sans-serif;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background: #f4f6fb;
+  color: #0a1554;
+}
+
+/* ---------- Komponen util futuristik ---------- */
+/*
+  Dibungkus @layer components supaya urutan CSS-nya benar: utility
+  class Tailwind (pl-10, pr-12, dst) yang ditambahkan langsung di
+  komponen akan selalu MENANG dibanding padding/style bawaan class
+  custom di bawah ini (mis. .input-field, .card). Tanpa @layer ini,
+  urutan di file menentukan siapa yang menang, dan bisa terbalik
+  (custom class malah override utility) - itu sumber bug icon/teks
+  numpuk & unit badge kemarin.
+*/
+@layer components {
+  .glass-panel {
+    @apply relative rounded-2xl border border-white/10 bg-white/[0.06] backdrop-blur-xl;
+  }
+
+  .card {
+    @apply rounded-2xl border border-navy/10 bg-white shadow-[0_4px_24px_rgba(10,21,84,0.06)];
+  }
+
+  .accent-underline {
+    position: relative;
+  }
+  .accent-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -6px;
+    height: 3px;
+    width: 42px;
+    border-radius: 999px;
+    background: #FFC93C;
+  }
+
+  .input-field {
+    @apply w-full rounded-lg border border-navy/15 bg-white px-3 py-2 text-sm text-navy
+           outline-none transition focus:border-accent-yellow focus:ring-2 focus:ring-accent-yellow/40;
+  }
+
+  .input-field:disabled {
+    @apply bg-navy/[0.04] text-navy/50 cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold
+           text-white shadow-glow transition hover:bg-navy-light active:scale-[0.98];
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent-yellow px-5 py-2.5 text-sm font-bold
+           text-navy-dark shadow-glow transition hover:brightness-105 active:scale-[0.98];
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-navy/15 px-4 py-2 text-sm font-medium
+           text-navy transition hover:bg-navy/5 active:scale-[0.98];
+  }
+
+  .section-label {
+    @apply mb-3 text-xs font-bold uppercase tracking-widest text-navy/50;
+  }
+}
+
+.navy-gradient {
+  background: radial-gradient(circle at 15% 20%, #142575 0%, #0A1554 45%, #060B33 100%);
+}
+
+.grid-overlay {
+  background-image:
+    linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+::-webkit-scrollbar { height: 8px; width: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(10,21,84,0.25); border-radius: 999px; }
+
+/* Animasi highlight label diagram (dipakai UDitchDiagram.tsx) */
+@keyframes diagramPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+.diagram-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: diagramPulse 1s ease-in-out infinite;
+}

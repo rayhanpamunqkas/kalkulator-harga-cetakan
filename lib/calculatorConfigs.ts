@@ -262,8 +262,8 @@ const sepatuPancang: CalculatorConfig = {
     const tinggi = inp.tinggi || 0, diameter = inp.diameter || 0;
     const t = (inp.tebalPlat || 0) / 1000;
     const hargaPlatBesi = s.hargaPlatBesi || 0;
-    const selimut = Math.sqrt(tinggi ** 2 + (diameter / 2) ** 2);
-    const luasDinding = tinggi * diameter * 2 + tinggi * selimut * 2;
+    const selimut = 3.14 * (diameter/2) * tinggi;
+    const luasDinding = selimut * 1.2;
 
     const hargaMaterialDinding = t * luasDinding * hargaPlatBesi * s.massaJenisPlat;
     const hargaMaterial = hargaMaterialDinding + (s.faktorKaliPengaku || 0) * hargaMaterialDinding;
